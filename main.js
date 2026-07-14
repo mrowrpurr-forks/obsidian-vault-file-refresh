@@ -56,6 +56,16 @@ class VaultFileRefresh extends obsidian.Plugin {
                 if (!diskPaths.has(p)) {
                     this.knownPaths.delete(p);
                     this.knownMtimes.delete(p);
+
+                    const gone = this.app.vault.getAbstractFileByPath(p);
+                    if (gone) {
+                        try {
+                            await this.app.vault.delete(gone, true);
+                            console.log('VaultFileRefresh: reconciled delete for', p);
+                        } catch (e) {
+                            console.error('VaultFileRefresh: failed to reconcile delete for', p, e);
+                        }
+                    }
                 }
             }
 
