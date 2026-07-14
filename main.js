@@ -60,7 +60,17 @@ class VaultFileRefresh extends obsidian.Plugin {
                     const gone = this.app.vault.getAbstractFileByPath(p);
                     if (gone) {
                         try {
-                            await this.app.vault.delete(gone, true);
+                            // File is already gone from disk — we just need
+                            // Obsidian to forget about it. Remove it from the
+                            // vault's internal file map and fire the delete
+                            // event so the UI and metadata cache update.
+                            this.app.vault.fileMap[p] = undefined;
+                            delete this.app.vault.fileMap[p];
+                            if (gone.parent) {
+                                const idx = gone.parent.children.indexOf(gone);
+                                if (idx !== -1) gone.parent.children.splice(idx, 1);
+                            }
+                            this.app.vault.trigger('delete', gone);
                             console.log('VaultFileRefresh: reconciled delete for', p);
                         } catch (e) {
                             console.error('VaultFileRefresh: failed to reconcile delete for', p, e);
